@@ -26,14 +26,15 @@ Four things, and none of them is yours to invent:
 | The flow's **name** | the user, always — see below |
 | A **preset**, optionally | the live tool schema — see below |
 
-Which of an entity's ids each argument takes is keyed on the argument's **type**, not its name — read
-`writing.presets` and the `entities` documents for the folder and the brand, and take the column they
-name.
+The create is `flow_manage` with `action: "create"`; it takes only its own fields. Which of an entity's
+ids each argument takes is keyed on the argument's **type**, not its name — the folder goes by its
+`internalId`, the brand by its numeric id — so read the `entities` documents for the folder and the brand,
+and take the column they name.
 
 ## Why the questions come first
 
-A flow's folder and its brand are settled **when it is created** and are not what the block
-operations write. So the order for a new flow is: read the reference (step 1a) → resolve what the
+A flow's folder and its brand are settled **when it is created** and are not what a save
+writes. So the order for a new flow is: read the reference (step 1a) → resolve what the
 request already names (step 2) → **ask your batch** (step 3) → **check the folder permits the brand**
 → create → read the new flow back → then design and write blocks (step 4 onward). Creating first and
 asking afterwards is not a shortcut, it is the mistake: you would be choosing the one thing that
@@ -129,21 +130,21 @@ A name already used is **refused** rather than duplicated, which is what makes a
 
 A preset builds the graph and **fills no project entity**, so a created flow cannot pass validation as
 created (`writing.presets`); everything from step 1(c) onward applies to it exactly as to a flow you
-built block by block. `writing.presets` also says why you cannot choose one by its contents or its
-name. Where the mechanic itself is documented, it is documented in the wiki's mechanics sub-folder and
+built block by block. `writing.presets` names the presets the schema accepts and what each starts from. Where the mechanic itself is documented, it is documented in the wiki's mechanics sub-folder and
 no preset substitutes for it (`references/mechanics.md`).
 
 Take the preset set from the live schema. Unless the user described something a preset is plainly
-*for*, create the empty one — you have to read back and fill whatever a preset gives you anyway.
+*for*, create the empty one — you have to read and fill whatever a preset gives you anyway.
 
 ## Verify the create like any other write
 
-A create is a write, so CRITICAL 4 applies to it: **read the new flow back and check it landed
-where you meant.** Confirm the folder and the brand are the ones you resolved, and the name is the
+A create is a write, and it has no dry run, so **read the new flow back with `flow_query` and check it
+landed where you meant.** Confirm the folder and the brand are the ones you resolved, and the name is the
 one the user gave. This is the only moment where the folder is cheap to check — the next chance is
 the send step, and by then it is not a check but a diagnosis.
 
-Then read its structure (step 1c): from a preset it is **not empty**.
+Then read its structure (step 1c): from a preset it is **not empty**. The create's answer carries the
+draft's `editBase`; the read gives it too.
 
 ## When a create is refused
 
@@ -161,15 +162,22 @@ report as half-built.
 ## A draft for a flow that has none
 
 A flow launched from the interface has only running or paused versions until someone opens it for
-editing; `flows_create_draft` does what that opening does — it copies one of them into a new draft.
+editing. `flow_save` does what that opening does, on its own: when the `editBase` you pass names the
+running version, the first save that applies copies it into a new draft, checks the copy matches what you
+read, and writes into it.
 
-- **Copy from the version the user means to change**, a running or paused one from `flows_get`; where
-  more than one qualifies, ask (step 3) and offer the one currently executing as the default.
-- **It is not writable at once**: a transitional creating status while the blocks are copied, then
-  editable in `flows_get`. Re-read the record after other work — never a tight loop; then report.
-- **Take a fresh row version from `flows_lookup` before the first write** — the copy changes the flow
-  once more as it finishes, so the token the create returned is already stale.
-- **A flow has at most one draft**, and the refusal names it: use that version instead of retrying; a
-  source in a status that cannot be copied is a different refusal — pick a running or paused version.
-- **It is a write**: `metadata.iteration` where the schema takes one, and the copied blocks read back
-  are the baseline for CRITICAL 4(b).
+- **The draft is copied from the version `editBase` names** — the one running now. Where the user means
+  to change another version, say so in the step-3 batch and let them decide; do not edit a version they
+  did not mean.
+- **A dry run creates nothing.** It previews the change against the running version; only the save that
+  applies makes the draft. Its answer names the new version in `draftCreated` and carries its `editBase`
+  for the next save — that number, not the source's, is the one you hand over.
+- **The copy can outlast the call.** An answer with `outcome: accepted` says the draft is still being
+  copied and nothing of yours was written: read the flow with `flow_query` after other work — never a
+  tight loop — until its version list shows the draft editable, then read the blocks your change touches in the draft, rebuild the change against that read and
+  dry-run it on the draft's `editBase`, then save — the copy may have taken an edit made meanwhile. A bounded number of reads, then report.
+- **A flow has at most one draft**: where one already exists, `flow_query` names it in `editBase` and you
+  write into it — there is nothing to copy.
+- **The copy can come out different from what you read** — someone changed the flow in between. The save
+  then writes nothing into it and says so; the draft itself exists now, so read the flow again and start
+  from the draft's own read.

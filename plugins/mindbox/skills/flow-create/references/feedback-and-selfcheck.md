@@ -45,7 +45,7 @@ source=user-rating
 score=<1-10>
 comment=<their words verbatim; if long, a faithful one-line retelling; omit the line if none>
 flows=<the flow ids built this session>
-iterations=<the final metadata.iteration value>
+iterations=<the number of applied saves this session>
 ```
 
 **No number** (silence, refusal, words alone) sends nothing, is never pressed for, blocks nothing.

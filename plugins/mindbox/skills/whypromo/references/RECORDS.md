@@ -19,7 +19,7 @@ Stage `Selection`.
 | Record | Outcome, where | What it means and what to read |
 |---|---|---|
 | `SelectionCriterionFailed` | Fail, promotion | the promotion failed selection: operation mode, channel and touchpoint, zone, customer segment, brand, store timezone. Which way the segment check failed is in the kind name (`CustomerNotInSegment`: a segment is required and the customer is not in it; `CustomerInExcludedSegment`: the customer is in an excluded one). Check against `inputs.selection`, `customerSegmentIds[]` and the restrictions in `history` |
-| `PromoCodeNotSuitable` | Fail, promotion | the promotion requires a promo code and no suitable one exists: `NoPromoCodePassed`, `CouponDataUnavailable`, `PromoCodeOfOtherPool`, `PoolDraft`, or the fate of the first rejected coupon of its pool (`CouponUsed`, `CouponBlocked`, `NotIssuedToCustomer`…). The promotion's pool is in `history.accessibility.promoCodePoolRestriction` |
+| `PromoCodeNotSuitable` | Fail, promotion | the promotion requires a promo code and no suitable one exists: `NoPromoCodePassed`, `CouponDataUnavailable`, `PromoCodeOfOtherPool`, `PoolDraft`, `PoolArchived`, or the fate of the first rejected coupon of its pool (`CouponUsed`, `CouponBlocked`, `NotIssuedToCustomer`…). The promotion's pool is in `history.accessibility.promoCodePoolRestriction` |
 | `DayTimeWindowNotMatched`, `DayOfWeekNotMatched` | Fail, promotion | the time or day of week is outside the promotion's window (`OutsideWindow`), or the store timezone could not be determined (`StoreTimezoneMissing`): check `localDateTime` against the window or the days |
 | `ExternalPromotionShadowed` | Fail, promotion | a discount passed by the POS matched a Mindbox promotion by number: the Mindbox calculation gives the discount and the passed value is discarded |
 | `CouponNotApplied` | Fail, shared | the coupon passed into the calculation did not apply: status in the CDP (`CouponUsed`, `CouponBlocked`, `CouponYetNotActive`, `CouponAlreadyNotActive`, `CouponNotIssued`, `CouponNotFound`, `CouponNotEnoughData`, `CouponGotByFriendInvitation`), `ReferralOwnCoupon`, `NotIssuedToCustomer`, `NotRequested`, `NotLoaded`, `ApplicationsLimitReached`, or `CouponChecksPassed` (the coupon is fine; the reason lies in the promotion itself). Fields: `couponInternalId`, `promoCodePoolId`, `couponStatus`, `couponSource` |
@@ -71,7 +71,7 @@ Stage `Exclusion`.
 | Record | Outcome, where | What it means and what to read |
 |---|---|---|
 | `ExcludedByMatrix` | Fail, promotion | incompatibility. With `OrderLevelExclusion` or `ExcluderOnOrder` the whole promotion is knocked out; with `ExcluderOnOrderLine` or `AllLinesExcluded` one benefit is knocked out (`benefitId` is set) and the rest work. `excluderPromotionId` is the **first** excluder |
-| `LinesExcludedByMatrix` | Fail, line | the excluder took the lines in `lineKeys` away from the promotion; the promotion is calculated on the rest, and this record does not decide the verdict |
+| `LinesExcludedByMatrix` | Fail, line | the excluder took the lines in `lineKeys` away from the promotion; the promotion is calculated on the rest, and this record does not decide the verdict. In a max-benefit group the record also stands on an external promotion that the group applied to part of its lines: the excluder (`excluderPromotionId`) is the Mindbox promotion that took the lines, and one record lists all the lines it took ([§ External promotions in a max-benefit group](#external-promotions-in-a-max-benefit-group)) |
 
 ## Arbitration
 
@@ -83,6 +83,8 @@ Stage `Arbitration`.
 | `SerialBaseReduced` | ContextInfo, promotion | a previous discount reduced the base: `groupEntryPrice` → `effectiveBasePrice`; background, not a reason |
 | `MaxBenefitWinnerChosen` | ContextInfo, promotion | one per variant comparison: `promotionIds` holds the **losers**, `winnerPromotionIds` the full composition of the winner. That is why it lives in the losing promotion's `decisions[]`, not the winner's |
 | `LostMaxBenefit` | Fail, promotion | the promotion lost the variant comparison: `failureKind` is the deciding measure, or `tieBreakOrder` for a tie; `winnerKeyValue` and `variantKeyValue` (absent with `tieBreakOrder`); `displacedByPromotionIds` |
+| `NotAppliedInMaxBenefit` | Fail, promotion | in a max-benefit group with the variant search, the group itself did not apply the promotion. Kind `MarkupInMaxBenefit`: applying the promotion would raise the price of the lines in `lineKeys`, and the group picks the customer's maximum benefit, so it does not consider a markup. Kind `WorsensGroupBenefit`: after the best chain was found, the group tried to add the remaining promotions, the result gave the customer less, and the group dropped all of them, although this promotion alone would have applied. Kind `UnexplainedFixationMismatch`: technical, the reason was not collected, because the final run of the group differed from its variant search (the group's `MaxBenefitSearchSummary` has `commitMismatch`) |
+| `MaxBenefitSearchSummary` | ContextInfo, shared | how the variant search of a max-benefit group went; background, not a reason. `splitExternals` and `externalPieces` come only when the search split external promotions by line items: how many were split and into how many pieces in total; `dominatedPieces` comes only when it is above zero: how many of those pieces the search settled without trying variants, because on each contested line it compared the POS discount with the discount of a promotion whose discount on that line does not depend on other lines, and took the larger one ([§ External promotions in a max-benefit group](#external-promotions-in-a-max-benefit-group)). `failureKind` `unitPiecesSkipped`: the group was too large, so the search did not try keeping the POS discount on part of a line's items; otherwise the search is complete |
 
 The winner of the comparison has no arbitration record: the fact that the promotion applied is visible from `PromotionApplied`.
 
@@ -97,9 +99,11 @@ Stage `Application`.
 | `CouponApplied` | ContextInfo, promotion | the coupon applied to this promotion: `couponInternalId`, `promoCodePoolId`, `couponSource` |
 | `SpreadShortfall` | ContextInfo, promotion | the benefit amount was cut **before spreading** across lines: `requestedAmount` → `grantedAmount` in the benefit's units. The kind is a cap (the same nine as in `BenefitZeroEffect`; for the group cap the number is also given in `groupCapAmount`), a spreading residue (`SpreadNoBase`, `SpreadLineLimitReached`, `SpreadDivisibility`, `UnexplainedSpreadResidue`) or a quantity budget (`QuantityBudgetSpent`, `QuantityCapByApplicationsLimit`). These are the steps listed in `caps[]` |
 | `LineDiscountCapped` | ContextInfo, line | the line accepted less than it was assigned: `requestedAmount` → `grantedAmount`. The kind is a minimum price (`LineMinPrice`: passed in the order; `GroupMinPrice`: from the promotion tree group; `BenefitMinPrice`: from the promotion setup; `MinimalItemPrice`: not below 1 per unit), the group cap (`GroupDiscountCap`, `groupCapAmount`), limits and balance, a discount by earlier promotions (`DiscountedByEarlierPromotions`), the per-line-item accrual ceiling, a benefit larger than the product price, or `QuantityTruncated`, for which the amounts are in **product units**, not money |
-| `LinePriceRaised` | ContextInfo, line | the line price went up: order price rounding (`OrderPriceRounding`), a negative discount of an external promotion (`ExternalPromotion`) or `UnexplainedPriceMarkup`; `grantedAmount` is how much was added |
+| `LinePriceRaised` | ContextInfo, line | the line price went up: order price rounding (`OrderPriceRounding`), a negative discount of an external promotion (`ExternalPromotion`; in a max-benefit group only when the group did not run the variant search, that is, without a `MaxBenefitSearchSummary`) or `UnexplainedPriceMarkup`; `grantedAmount` is how much was added |
 | `BalanceSpendRequested` | ContextInfo, shared | how many bonus points the operation asked to spend (`requestedAmount`, `balanceSystemName`): input, not result |
-| `ExternalPromotionNotApplied` | Fail, promotion | an external promotion did not apply; the reason is in `failureKind` |
+| `ExternalPromotionNotApplied` | Fail, promotion | the external promotion was not applied: its POS request was discarded. `NoAmount`: the request has no discount amount (in a max-benefit group with the variant search, also a zero one: no line of the external promotion gives a discount); `MarkupInMaxBenefit`: the request is a markup (a negative amount) in a max-benefit group with the variant search; `NoLinesToApply`: an order-level request found no line items available for a discount; `SpreadGaveNoLines`: spreading an order-level request gave no line a discount; `GroupDiscountCap`: in a max-benefit group with the variant search, the group's discount cap was used up before the external promotion, so its line requests were not applied (`groupCapAmount` is the group's cap, when it is set) |
+| `ExternalLineRequestNotApplied` | Fail, line | in a max-benefit group with the variant search, the POS request of an external promotion for one line (`lineKey`) was discarded as if the POS had not sent it: `NoAmount` — a zero discount, `MarkupInMaxBenefit` — a markup, `GroupDiscountCap` — the group's discount cap was used up on the other lines of the same external promotion. Only that line is affected: the external promotion is calculated on the rest of its lines, and this record does not decide the verdict ([§ External promotions in a max-benefit group](#external-promotions-in-a-max-benefit-group)) |
+| `ExternalAppliedToPartOfLine` | ContextInfo, line | in a max-benefit group with the variant search, the external promotion kept its POS discount on only `quantity` of the `lineQuantity` items of line `lineKey`, and the promotions in `displacedByPromotionIds` took the other items, because that gives the customer more. Kind `KeptOnPartOfLine`; background, not a reason: the external promotion applied ([§ External promotions in a max-benefit group](#external-promotions-in-a-max-benefit-group)) |
 | `ExternalCouponRequests` | Fail, shared | external coupon requests with no promotion: how many were requested (`requestedCount`) and how many had no amount (`noAmountCount`) |
 
 Cutting the amount makes the benefit partial, except for the caps of spreading itself and for free lines:
@@ -108,17 +112,45 @@ Cutting the amount makes the benefit partial, except for the caps of spreading i
 ## Shared records
 
 `sharedDecisions[]` holds records that name no promotion: `CouponNotApplied`,
-`CancelledLinesExcluded`, `BalanceSpendRequested`, `ExternalCouponRequests`, as well as the per-line
+`CancelledLinesExcluded`, `BalanceSpendRequested`, `ExternalCouponRequests`, `MaxBenefitSearchSummary`, as well as the per-line
 `LineDiscountZero`, `LineDiscountCapped`, `LinePriceRaised` and `SpreadShortfall` from the results of external
 promotions. Do not attribute them to the promotion being checked.
 
 There are no longer separate records for group ceilings and minimum-price floors: they come as the kinds
 `GroupDiscountCap` / `GroupMinPrice` on the promotion's own records, with the group cap also given as the number `groupCapAmount`.
 
+## External promotions in a max-benefit group
+
+What follows holds only when the max-benefit group ran the variant search: the calculation then has a
+`MaxBenefitSearchSummary`. Such a group picks the customer's maximum benefit, so it takes from the POS only
+requests that give a discount:
+
+- a zero line request (`NoAmount`) and a markup on a line (`MarkupInMaxBenefit`) are discarded as if the POS
+  had not sent them: one `ExternalLineRequestNotApplied` per such line, and the rest of the lines are calculated;
+- with no line giving a discount, or with an order-level request that is zero or a markup, the external
+  promotion does not take part in the group: one `ExternalPromotionNotApplied` about the promotion;
+- the group can apply an external promotion to only part of its lines: where a Mindbox promotion competes
+  for the same line item, the search decides per line which of them takes it. The record then stands on the
+  external promotion: one `LinesExcludedByMatrix` per Mindbox promotion that took its lines, with all the
+  lines that promotion took, and `excluderPromotionId` is that Mindbox promotion. If the external promotion
+  got no line at all, it gets `ExcludedByMatrix` instead.
+- when the group's discount cap is used up before the external promotion and the promotion got no line, it
+  gets one `ExternalPromotionNotApplied` with the kind `GroupDiscountCap`. An external promotion that was
+  applied to some of its lines does not get this record: each of its free lines left without a discount gets
+  an `ExternalLineRequestNotApplied` with the kind `GroupDiscountCap` instead.
+- the group can also split one line by items: the POS discount stays on some items, and a Mindbox promotion
+  (for example a set) takes the rest. Then the external promotion gets `ExternalAppliedToPartOfLine` on that
+  line: `quantity` of `lineQuantity` items kept the POS discount, `displacedByPromotionIds` took the rest.
+  A large group skips this option: `MaxBenefitSearchSummary` then has `failureKind` `unitPiecesSkipped`.
+
+Without the variant search, and outside a max-benefit group, a POS markup applies as before and raises the
+line price (`LinePriceRaised`).
+
 ## Records without wording
 
 The catalog has no text for `LostMaxBenefit`, `UnmappedCandidate`, `MaxBenefitWinnerChosen`,
-`BalanceSpendRequested`, `ExternalPromotionNotApplied` and `ExternalCouponRequests`. This is a known gap, not
+`NotAppliedInMaxBenefit`, `BalanceSpendRequested` and `ExternalCouponRequests`, nor for the `NoLinesToApply`,
+`SpreadGaveNoLines` and `GroupDiscountCap` kinds of `ExternalPromotionNotApplied`. This is a known gap, not
 lost data: describe them by their fields. The first two need no wording: the verdict carries the meaning. The kinds of
 `BenefitThresholdNotReached` have no text of their own; the record's general text is used instead.
 

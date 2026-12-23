@@ -15,24 +15,27 @@ comes out.
 
 ## The link
 
-Hand over a link to **the draft version you built** — the project's admin base URL, the flow's
-scenario path, and the marker that names the version you built rather than whichever one the
-platform would pick. **A link without an explicit version marker is not guaranteed to open the
+Hand over a link to **the draft version you built**. It comes from `admin_navigation`: the flow page,
+with the flow's id and the number of the version you built rather than whichever one the platform
+would pick. **A link without an explicit version marker is not guaranteed to open the
 version you built**, so it is not a hand-over on its own.
 
-**The path shape is a platform value:** read it in the `flows` domain's flow-address document
-(`urls`), navigating to it from the domain index, and **never assemble one** from a pattern you have
-seen. If it is missing, say you cannot produce a link, name the flow and the version number so they
+**The params are a platform value:** what each of them opens is in the `flows` domain's flow-address
+document (`urls`), and **never assemble a link** from a pattern you have seen. Where `admin_navigation`
+is not among your tools, build it from that document and the admin URL the person gave you. If neither is
+possible, say you cannot produce a link, name the flow and the version number so they
 can open it, and rank the gap (CRITICAL 2).
 
 If the link names the version **by identity**, say nothing about it; if it selects **by state**, one
 clause — the link opens the draft *now*, since re-opened after launch the same address can show the
 running version with nothing saying it switched.
 
-Put the version number in the same line as the link, and stop there. Where the draft was copied from a
-launched version (step 1b (iii)), that number is the **new draft version's**, never the source's.
+Put the version number in the same line as the link, and stop there. **Record the draft's `editBase`
+now** — it is the revision the user accepts, and step 8 compares the read before a test run against it.
+Where the draft was copied from a launched version (step 1b (iii)), that number is the **new draft
+version's**, never the source's.
 
-The admin base URL is asked for in the step-3 batch (`references/questions.md`), never here.
+An admin URL you need from the person is asked for in the step-3 batch (`references/questions.md`), never here.
 
 ## The three parts
 
@@ -45,7 +48,7 @@ by step**, **what it is for**. If a flow-summary skill is in your listing, reuse
 instead — it is the same shape, kept in one place. Keep it compact, and expand only if the user asks.
 
 Refer to a block by its name in quotes or by its role ("the 3-day wait", "the email step"). No block
-ids, no type tags, no row versions, no field or value names.
+ids, no type tags, no edit tokens, no field or value names.
 
 ### 2. Actions
 
@@ -78,10 +81,13 @@ Rules for the items:
 about what you did not do and why is not an offer: drop the note, keep the offer. Nothing to offer,
 no section.
 
-**Where the flow validated clean, the first offer is the test run**: say that once they are happy with
-it you can switch the flow to testing mode, so the platform runs it as a test without launching it for
-real. It is an offer, never a step you take on your own — you act on an explicit yes and on nothing
-else, and you never launch, pause, stop or delete the flow (`SKILL.md`, top and step 8).
+**Where the flow validated clean and the version can be test-run — its `lifecycleTargets` offers
+`test_launch` — the first offer is the test run**: say that once they are happy with it and its mailings
+are ready to send you can switch the flow to testing mode, so the platform runs it as a test without
+launching it for real — and that the test run activates the mailings already ready to send, while a
+mailing still unfinished stays a draft. Where no test run is offered, do not offer one. It is an offer,
+never a step you take on your own — you act on an explicit yes and on nothing else, and you never
+launch, pause, stop or delete the flow (`SKILL.md`, top and step 8).
 
 **When they accept, the reply also asks once for a 1-to-10 rating of the build**, in one unobtrusive
 line — never before acceptance, and once per thread: an unanswered ask is spent
@@ -109,7 +115,7 @@ to the run; that the branch is unfinished and why belongs to the reader.
 
 Cut it, whatever else is true of it, if the user cannot act on it:
 
-- **System names, ids, type tags, row versions, field names, discriminators** — anything from the
+- **System names, ids, type tags, edit tokens, field names, discriminators, fact codes** — anything from the
   platform's own vocabulary.
 - **Tool behaviour** — how a write answered, that a listing had to be re-queried. If it is worth
   reporting, it goes to the `feedback` tool, not to the reader.
@@ -135,17 +141,20 @@ shape. Write yours in the language the user is working in.
 > **Goal** — bring the customer back to an unfinished order.
 >
 > **What to do**
+> - Tell me whether an order in any status counts as a purchase, or only a paid one: the condition is
+>   not narrowed to paid orders yet, so do not launch the flow until we have fixed it — I will change
+>   the condition and validate again.
 > - Fill in the "Come back to your cart" mailing with me — I created it and gave it a name and a
->   purpose, but its content still needs your choices.
-> - Then activate it — until someone does, the flow prepares the message and sends nothing, and there
->   is no way for me to activate it.
+>   purpose, but its content still needs your choices. Until you finish it on its page it stays a
+>   draft and the flow sends nothing at that step; no tool of mine finishes a draft mailing. Once it
+>   is ready to send, launching the flow activates it — a test run does too.
 > - Check that the filters use the right product lists — Cart and Favourites.
-> - Tell me whether an order in any status counts as a purchase, or only a paid one: for now the
->   condition passes everyone.
-> - Look the flow over and tell me whether this is what you wanted.
+> - Look the flow over and tell me whether this is what you wanted. The order to finish is: the
+>   condition fixed and validated again, the mailing finished, then the flow launched.
 >
 > **If you want, I can**
-> - switch the flow to testing mode once you're happy with it, so it runs as a test without going live;
+> - switch the flow to testing mode once the mailing is ready and you're happy with the flow, so it
+>   runs as a test without going live — this activates the mailings already ready to send;
 > - add an A/B test between the condition and the send;
 > - add an SMS to anyone who hasn't opened the email within a day.
 

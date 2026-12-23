@@ -1,8 +1,8 @@
 ---
 name: email
-description: Creates and edits emails for the Mindbox email editor from a text description. Use when the user asks to create or change an email, describes an email template, or says 'сделай рассылку' / 'make a campaign'. The technical layout is handed over for preview and saving through the companion skill email-ops.
+description: Creates and edits emails for the Mindbox email editor from a text description. Use when the user asks to create or change an email, describes an email template, or says 'сделай рассылку' / 'make a campaign'. The technical layout is handed over for preview and saving through the companion skill email-ops. Don't use when the email already exists and only needs a preview, a save, recipients or campaign settings changed — that is email-ops.
 metadata:
-  version: 2.0.1
+  version: 2.0.2
 ---
 
 # email — email generation

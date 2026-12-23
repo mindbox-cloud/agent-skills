@@ -31,12 +31,13 @@ access to a specific project is granted when you sign in.
 
 ## Boundaries
 
-- Nothing is launched, paused, stopped or deleted, and no mailing is activated. A flow is
-  handed over as a draft, with a checklist of what a human still has to do.
-- No campaign is sent, activated or deleted: only a test send to the project's test
-  recipients is available. Saving an email, editing a campaign and a test send each wait
-  for your explicit confirmation, and a version conflict is handed back to you rather than
-  retried.
+- Nothing is launched, paused, stopped or deleted, and no mailing is activated on its own:
+  a test run, which you confirm explicitly, activates the mailings that are already ready to
+  send. A flow is handed over as a draft, with a checklist of what a human still has to do.
+- Apart from the test run above, no campaign is sent, activated or deleted: only a test
+  send to the project's test recipients is available. Saving an email, editing a campaign
+  and a test send each wait for your explicit confirmation, and a version conflict is
+  handed back to you rather than retried.
 - Building a filter does not save a segment or change project data. A link or segment name
   cannot be imported as a filter.
 - Analytics is read-only: it queries the project's analytics data and changes nothing.
