@@ -17,7 +17,7 @@ or in [RECORDS.md](RECORDS.md) belongs to an older trace format: describe it by 
 | `benefitId` | the promotion's benefit setting; a promotion may have several. Empty for records that are not about a benefit |
 | `benefitKind` | the class name of the benefit setting, not a category: `DiscountBenefitSettingDetail`, `OrderDiscountBenefitSettingDetail`, `BalanceDiscountBenefitSettingDetail` (spending points), `AcquireBalanceBenefitSettingDetail` (earning points), `FreeDeliveryBenefitSettingDetail`, `PriceRoundingBenefitSettingDetails`, `PlaceHolderBenefitSettingDetail` and others |
 | `blockOrdinal` | the index of the **product** block within the version, zero-based, counting dropped blocks; records about order-level blocks do not carry it. `0` is either the first block or an absent field; the two cannot be told apart: [PITFALLS.md § Zero and false](PITFALLS.md#zero-and-false-often-mean-the-field-was-absent) |
-| `lineKey` | the key of the order line, numbered from one; check against `inputs.orderLines[].lineKey`; `0` means not set. For `ProductNotInBlock`, `LinesExcludedByMatrix`, `CancelledLinesExcluded` and `BenefitApplied` the lines come as a `lineKeys` list in `payload` |
+| `lineKey` | the key of the order line, numbered from one; check against `inputs.orderLines[].lineKey`; `0` means not set. For `ExternalLineRequestNotApplied` it is the line whose POS request was discarded; for `ExternalAppliedToPartOfLine`, the line whose items were split. For `ProductNotInBlock`, `LinesExcludedByMatrix`, `CancelledLinesExcluded`, `NotAppliedInMaxBenefit` and `BenefitApplied` the lines come as a `lineKeys` list in `payload` |
 | `seq` | the order of the record in the trace: "what came later" is read from this; "what is final" is read from `isTerminal` |
 | `failureKind` | the kind of reason; the sets are closed, and the wording of each kind is in the catalog |
 | `excluderPromotionId` | the first excluder; may be empty |
@@ -38,7 +38,7 @@ corresponding balance, not in minor units. Do not divide by 100.
 | `requestedAmount` | depends on the record | for `BenefitApplied`: how much the benefit asked for before limits; money for a discount, bonus points for earning and spending (for spending, no more than the POS's spend request). If the key is absent, the request is unknown and is **not** equal to what was granted. For `SpreadShortfall` and `LineDiscountCapped`: how much the benefit asked for at this step. For `BalanceSpendRequested`: how many points the operation asked to spend |
 | `grantedAmount` | the same as `requestedAmount` on the same record | what remained after the cap (`SpreadShortfall`, `LineDiscountCapped`); for `LinePriceRaised`, how much the line price went up by |
 | `lineDiscountAmount` / `appliedDiscountAmount` | money | for `LineDiscountComputed`: how much the formula wanted to give the line; this is an expectation, the result is in `BenefitApplied` |
-| `groupCapAmount` | money | the discount cap of the nearest promotion tree group: a group setting, not a promotion setting |
+| `groupCapAmount` | money | the discount cap of the nearest promotion tree group: a group setting, not a promotion setting. On `ExternalPromotionNotApplied` with the kind `GroupDiscountCap` it is the cap that was used up before the external promotion |
 | `thresholdAmount` / `achievedAmount` | money | the condition threshold (or the step size of "for every X") and how much had been accumulated at the time of the check |
 | `priceRangeFrom` / `priceRangeTo` | money | the bounds of the price range of an earning condition |
 | `possibleGiftsCount` | times | how many times the "for every X" step fired; `0` means never |
@@ -68,7 +68,7 @@ how many units the benefit assigned and how many the line has. For earning caps 
 |---|---|---|
 | `keptLineCount` / `totalLineCount` | lines | how many lines were kept, out of how many in total |
 | `droppedLineKeys[]` | line keys | which lines were dropped |
-| `lineKeys[]` | line keys | for `BenefitApplied`: the lines the benefit ended up applied to (empty for delivery, promo code issuance and an order-level message); for `ProductNotInBlock`: the lines that did not fit the block; for `LinesExcludedByMatrix`: the lines taken by the excluder; for `CancelledLinesExcluded`: the cancelled lines |
+| `lineKeys[]` | line keys | for `BenefitApplied`: the lines the benefit ended up applied to (empty for delivery, promo code issuance and an order-level message); for `ProductNotInBlock`: the lines that did not fit the block; for `LinesExcludedByMatrix`: the lines taken by the excluder (on an external promotion in a max-benefit group, the lines a Mindbox promotion took from it); for `CancelledLinesExcluded`: the cancelled lines; for `NotAppliedInMaxBenefit`: the lines whose price the promotion would raise |
 | `restrictionKind` | type name | the kind of the benefit's product restriction (`LinesFilteredBySkuRestriction`) |
 | `groupEntryPrice` / `effectiveBasePrice` | money | the price at which the line entered the group, and the calculation base after the previous discount reduced it (`SerialBaseReduced`) |
 
@@ -76,9 +76,12 @@ how many units the benefit assigned and how many the line has. For earning caps 
 
 | Field | Where | What it is |
 |---|---|---|
-| `displacedByPromotionIds` | `LostMaxBenefit` | the winner's promotions that are absent from the loser's variant, in the winner's order; empty means a variant with no promotions won |
+| `displacedByPromotionIds` | `LostMaxBenefit`, `ExternalAppliedToPartOfLine` | for `LostMaxBenefit`: the winner's promotions that are absent from the loser's variant, in the winner's order; empty means a variant with no promotions won. For `ExternalAppliedToPartOfLine`: the promotions that took the other items of the line, never empty |
+| `quantity` / `lineQuantity` | `ExternalAppliedToPartOfLine` | product units: how many items of the line kept the POS discount, and how many items the line has |
 | `winnerKeyValue` / `variantKeyValue` | `LostMaxBenefit` | the value of the deciding measure for the winner and for the loser's variant, as a string: money, bonus points, items, `true` / `false` or a date. With `tieBreakOrder` both are absent |
 | `winnerPromotionIds` | `MaxBenefitWinnerChosen` | the full composition of the winning variant, including promotions applied before the group; empty means a variant with no promotions won |
+| `splitExternals` / `externalPieces` | `MaxBenefitSearchSummary` | how many external promotions the max-benefit group split by line items, and into how many pieces in total; absent when nothing was split |
+| `dominatedPieces` | `MaxBenefitSearchSummary` | how many pieces of split external promotions the search settled without trying variants: on each contested line it took the larger of the POS discount and the discount of a promotion whose discount on that line does not depend on other lines (a percentage or an amount per product without a quantity quota); absent when there are none |
 | `treeVersion` | `NotInArbitrationTree` | the version of the tree in which the promotion was looked up; the same field exists in `inputs` |
 
 The deciding measure is named by the `failureKind` of the loss record (in the verdict, by `comparison.measure`, in upper case:

@@ -111,9 +111,9 @@ not settle, and ask for the design as if you had been handed nothing.
 - **The name or description of every thing the blocks point at** — never an id (step 2), with the
   candidates you found for anything ambiguous.
 - **Which version to change**, where the flow you were handed has several running or paused versions and
-  no draft — the draft is copied from one of them (step 1b (iii)), so offer them in the user's terms and
-  make the one currently executing the default (`references/creation.md` → *A draft for a flow that has
-  none*).
+  no draft — the first save copies the version running now into the draft (step 1b (iii)), so say that in
+  the user's terms and, where they mean another version, let them decide before you write
+  (`references/creation.md` → *A draft for a flow that has none*).
 - **Which folder the flow belongs in**, if you are creating it — `references/creation.md` →
   *Asking about the folder*: the wording, the consequence that must go inside the question, and the
   branch where no folder-creating tool is in the session.
@@ -125,14 +125,17 @@ not settle, and ask for the design as if you had been handed nothing.
   must be a folder the flow's own folder permits, and it cannot be changed afterwards — **and which
   time zone its schedule is read in**, which `campaign_create` requires and no listing returns, so it
   is asked of the user here. Its **kind** is not asked (a flow may only send an automated mailing),
-  and its **name** is not set at creation: the server names it and you rename it afterwards
+  and its **name** is not asked either: you pass one that states its purpose on the create
   (`SKILL.md` step 4).
+- **What a send step's channel needs from the user to create its mailing**, where the step is not an
+  email: the `campaigns` wiki document of that channel names it (which app a push goes to, for one),
+  and it is discoverable only at step 4, so ask it here rather than in a second round.
 - **Who a send step's message goes to**, where its channel needs a recipient named: the reference
   makes that a business decision no listing settles (`flows` → the send-step document), and it is
   discoverable only at step 4, so ask it here rather than in a second round.
-- **The project's admin URL** — the address they open the platform at. You need it to hand over a
-  link (step 8) and **no tool of yours returns it**, so it belongs here, not at hand-over. Skip it
-  only if they have already given you one in this session.
+- **The project's admin URL** — the address they open the platform at — **only where `admin_navigation`
+  is not among your tools**: it builds the link you hand over (step 8), and without it the address has
+  to come from them. Skip it if they have already given you one in this session.
 - **Every place the request is underdetermined** — which trigger, how long a wait, what a limit
   should be, which branch does what, where a branch should end.
 - **Where more than one kind of message is in play — how the sends are *arranged*, not only which
@@ -141,10 +144,11 @@ not settle, and ask for the design as if you had been handed nothing.
   as a channel and never as a field — *"does one message go out and then another if nobody reacts,
   or does each part of this send its own?"* — and **leave the answer room to differ per mechanic**.
   Arriving late it costs a rebuild, so it belongs in this batch. Where a matched mechanic asks this
-  question itself, its wording wins (`references/mechanics.md`). Note that only an email mailing can
-  be created by you (`SKILL.md` step 4), so a push or SMS step needs one that already exists.
+  question itself, its wording wins (`references/mechanics.md`). Where the create does not take a
+  step's channel, that step needs a mailing that already exists — ask for it in this batch (`SKILL.md`
+  step 4).
 - **Every value a block *requires* that is the user's to choose** and the request never gave — an
-  invented one is stored looking exactly like a chosen one, and neither the read-back in step 6 nor
+  invented one is stored looking exactly like a chosen one, and neither the verification in step 6 nor
   the user at hand-over can tell them apart.
 - **Everything a matched mechanic says must be settled first.** Where the request matched a
   documented mechanic, that list is part of this batch — read it from the wiki now and ask it in the
@@ -157,8 +161,9 @@ not settle, and ask for the design as if you had been handed nothing.
   the end reads as a broken promise. Do **not** ask them for a way around it (step 2).
 - **What every condition and every start-block entry filter should select, in business terms** — the
   audience in their own words is exactly what the filter agent needs, so ask for it here rather than
-  guessing at it later. Say what a missing condition would mean (no filter means *everyone*); if the
-  reference says this flow's scope set cannot express what they asked, say that now too.
+  guessing at it later. Say what a missing condition would mean (an unfilled condition fails validation, a
+  schedule without its selection filter does not launch, and only a trigger's entry filter left out
+  limits nothing — `blocks.condition`, `writing.schedule`, `blocks.inbound_event`); if the reference says this flow's scope set cannot express what they asked, say that now too.
 - **Not the project**: settled before the pass.
 
 # References

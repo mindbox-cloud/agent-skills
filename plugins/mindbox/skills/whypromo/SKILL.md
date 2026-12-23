@@ -14,8 +14,7 @@ description: >-
   settings, the promotion tree or the change history are asked for — the explanation does not contain them.
 compatibility: "Requires the Mindbox MCP server of the project, with the loyalty_find_order_calculations, loyalty_explain_promotions and loyalty_reason_codes tools."
 metadata:
-  author: "Mindbox"
-  version: 1.0.0
+  version: 1.1.1
 ---
 
 # whypromo — why the promotion did not work
@@ -26,9 +25,8 @@ fix what you name, and an extra or guessed reason costs them a day.
 
 ## Scope
 
-`loyalty_find_order_calculations` and `loyalty_explain_promotions` — always; `tenants_list` — to confirm the project's
-system name, if the connected server offers it; `loyalty_reason_codes` — in the promo code branch, for "why so little"
-on a fully applied promotion, and when the explanation fails; once per conversation. All of them are tools of the
+`loyalty_find_order_calculations` and `loyalty_explain_promotions` — always; `loyalty_reason_codes` — in the
+promo code branch, for "why so little" on a fully applied promotion, and when the explanation fails; once per conversation. All of them are tools of the
 connected Mindbox MCP server; plus this skill's references. No other data sources: not dashboards, databases or
 source code, and no other tools of the server. If the answer is not in these responses — name what is unknown and stop.
 
@@ -67,8 +65,8 @@ like `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`) or an **order number** by which the
 | **Promotion link**: `…mindbox.ru/promotions/<number>` plus a value next to it | subdomain | the segment after `/promotions/` | a GUID is the calculation, otherwise the order number |
 | **Values in order** | system name in Latin letters | a number like `40124947` | a GUID or an order number |
 
-The project from the link is the `tenant`. The `https://` scheme, the order of query parameters and extra ones do not
-matter; in a promotion link everything after the number (`/`, `?`, `#`) is dropped. A GUID in the input always means
+The project from the link is the project the connected server works with. The `https://` scheme, the order of
+query parameters and extra ones do not matter; in a promotion link everything after the number (`/`, `?`, `#`) is dropped. A GUID in the input always means
 `calculationId` — the order search is then skipped.
 
 **Ambiguous input:**
@@ -85,11 +83,10 @@ matter; in a promotion link everything after the number (`/`, `?`, `#`) is dropp
 
 ## The server and the project
 
-There is one connected Mindbox MCP server; every call takes `tenant` — the project's system name from the subdomain
-of the admin-panel link. If the connected server offers `tenants_list`, use it once to confirm the project's system
-name; otherwise ask the user for it. A project-not-available or access-denied message means the project name is wrong
-or this MCP connection has no access to the project — check the spelling against the admin-panel link; if it is right,
-Mindbox support. Details — [GATEWAY.md § The server and the project](references/GATEWAY.md#the-server-and-the-project).
+There is one connected Mindbox MCP server, and this conversation is about one project. A client connection fixes
+the project itself, and the tools take no project argument. A project-not-available or access-denied message means
+this MCP connection has no access to the project — ask the user to check that the admin-panel link belongs to the
+project they chose when connecting the server; if it does, Mindbox support. Details — [GATEWAY.md § The server and the project](references/GATEWAY.md#the-server-and-the-project).
 
 ## Steps
 
@@ -109,7 +106,7 @@ Mindbox support. Details — [GATEWAY.md § The server and the project](referenc
    the project's time zone (Moscow time for Russian projects), the `isCurrent: true` one marked "latest", and the total
    if there are more. Sample: "The order was recalculated 3 times: 12 Sep 14:02, 12 Sep 18:40, 13 Sep 10:15 (latest).
    Which one do we look at?". No calculation ids in the question.
-5. `loyalty_explain_promotions` with `tenant`, `calculationId` and the promotion number. Any status other than
+5. `loyalty_explain_promotions` with `calculationId` and the promotion number. Any status other than
    `EXPLAINED`, or "An error occurred…" — see [special cases](#special-cases).
 6. On `EXPLAINED` read: `verdict` → `reason` with its `explanation` → `details` and `promotion` (promotion
    name) → `inputs` to confirm.
@@ -156,7 +153,7 @@ which products): send the user to the marketer who set up the promotion. An empt
 records here; if the chain is needed, that is a technical breakdown, outside this skill.
 
 **A question about a promo code.** The reason of a promo code verdict comes as ready wording: on `PromoCodeNotSuitable`
-the kind already says what is wrong with the coupon (used, blocked, from another pool, the pool is still a draft). The
+the kind already says what is wrong with the coupon (used, blocked, from another pool, the pool is still a draft or archived). The
 coupon itself, as passed into the calculation, has separate records ([RECORDS.md § Selection](references/RECORDS.md#selection)):
 
 - the coupon applied to the promotion — `CouponApplied` in this promotion's `decisions[]`;
@@ -241,7 +238,7 @@ Facts:
 
 Wording:
 
-- the wording is a translation of the catalog text per the `HUMAN_STYLE.md` dictionary, not the English original
+- the wording is a translation of the catalog text per the `HUMAN_STYLE.md` dictionary, not the catalog text
   verbatim; any link keeps its original title and address;
 - the text has no codes, stages, calculation ids or the words "trace", "snapshot", "verdict";
 - the text has no promo code and no coupon internal id — a prohibition without exceptions.

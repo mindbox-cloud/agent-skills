@@ -141,3 +141,34 @@ and `/mindbox:filter-explain` stop working once those tools are gone.
 
 To update in Claude Code: `/plugin marketplace update mindbox-cloud-plugins`, then
 `/plugin update mindbox@mindbox-cloud-plugins`.
+
+## 2.0.0
+
+Scenarios run on the flow tools of the project's MCP server — `flow_query`, `flow_save` and
+`flow_manage` — with the `flows` reference in the `wiki` tool. The server is retiring the flow
+tools the earlier skill called, so update the plugin: earlier versions of
+`/mindbox:flow-create` stop working once those tools are gone.
+
+- **`/mindbox:flow-create`**
+  - Reads and changes a scenario with one script per save. Every save is previewed first, then
+    checked by reading the block back; the parts the save itself does not compare — the steps,
+    the condition, the start event, the schedule and the scenario's settings — the skill reads
+    and checks itself.
+  - A save refused because someone changed the scenario meanwhile is rebuilt from a fresh read,
+    and an edit someone else made right after a save is kept, not overwritten.
+  - A mailing for a send step is created in the channel the step sends through — push, SMS, a
+    universal channel and the other channels a campaign can be created for — not only email.
+  - A test run starts only on the version you accepted and only when every mailing the version
+    uses is ready to send, and the offer says that a test run activates the mailings already
+    ready to send. A mailing whose step is in test mode is named separately.
+  - The hand-over links to the exact draft version, and says so when a scenario's trigger is not
+    yet confirmed after a quick change.
+- **`/mindbox:whypromo`** explains external promotions in a max-benefit group: a discount
+  dropped for one line while the promotion still applied to its other lines, a discount kept
+  on only part of a line's items because another promotion took the rest, a promotion the
+  group itself left out, a promotion left without lines because the group's discount cap ran
+  out, and a promo code whose pool is archived.
+- **`/mindbox:email`** and **`/mindbox:email-ops`** — each description now says when the other
+  skill is the right one.
+
+Update the plugin in your client to get the new version.

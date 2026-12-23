@@ -14,6 +14,7 @@ by the record name: the meaning arrives as the wording in `explanation`.
 | The promotion is not in the project's promotion tree | the marketer who set up the promotion | whether the promotion is added to the tree |
 | One product matched several product conditions of the same promotion | the marketer who set up the promotion | the conditions must be separated: while this product is in the order, the promotion does not work |
 | The promotion's promo code pool is still a draft | the marketer who set up the promotion | whether the promo code pool is published |
+| The promotion's promo code pool is archived (deleted) | the marketer who set up the promotion | the promotion still uses a deleted pool: switch it to a launched pool |
 | A product from the order is not in the project's catalog | the catalog integration team | whether the product is exported to Mindbox: the promotion settings have nothing to do with it |
 | The product field used for price or accrual is empty, has several values or is not greater than zero | the catalog integration team | how the field selected in the promotion is filled |
 | The product's minimum price came in the order itself | the POS or integration team | what minimum price the POS sends |
@@ -24,6 +25,7 @@ by the record name: the meaning arrives as the wording in `explanation`.
 | Saving the order did not run the loyalty calculation | the integration team | whether this scenario triggers the promotion calculation; whether final prices come from an external system |
 | A discount from the POS has the same number as a Mindbox promotion | the integration team | which discount numbers the external system sends: in this case it is the Mindbox promotion, not the POS, that grants the discount |
 | An external promotion raised the line price | the integration team | which discount the external system sends |
+| A POS markup or a zero POS discount was not applied in a max-benefit group with the variant search | the marketer who configures the promotion tree | the group picks the customer's maximum benefit and does not take markups or zero requests: this is how the group works, not a POS error |
 | The promo code was not issued to the customer, is inactive, already used or blocked | the team that issues promo codes | whether the coupon was issued to this customer, whether the pool is active |
 | No bonus points on the balance, or the balance is taken by another promotion of the same calculation | nobody | this is a fact about the customer's balance, nothing to fix |
 | The store has no time zone set | Mindbox support | the time zone of the point of sale |
@@ -45,7 +47,7 @@ by the record name: the meaning arrives as the wording in `explanation`.
 | `TRACE_UNAVAILABLE` with a storage failure | Mindbox support | if a retry after a few minutes did not help |
 | "An error occurred. Please try again or ask support.", and the catalog does not respond either | Mindbox support | the project name and that the retry did not help: a failure calling the promotion diagnostics service, or the connection has no access to the diagnostics service |
 | `loyalty_*` tools are not visible, or the Mindbox MCP server does not respond even after reconnecting (`/mcp` in Claude Code) | Mindbox support | the project name and the error text |
-| The project is not available or access is denied | whoever gave the project name; if the name is right, Mindbox support | the spelling of the project's system name against the admin-panel link; if it is right, this MCP connection has no access to the project |
+| The project is not available or access is denied | whoever gave the admin-panel link; if it belongs to the project chosen in the connection, Mindbox support | that the admin-panel link belongs to the project chosen in the connection; if it does, this MCP connection has no access to the project |
 | The project's data must not be passed to AI agents (`FORBIDDEN`) | nobody | the ban cannot be lifted: this project cannot be explained |
 
 **Mindbox support: the user's usual support channel; do not invent a channel name.**

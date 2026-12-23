@@ -112,6 +112,20 @@ For most records the line is the `lineKey` field. But `ProductNotInBlock`, `Line
 What the benefit did with each line is quickest to see in its `lineVerdicts`
 ([VERDICTS.md](VERDICTS.md#benefit-products-lineverdicts)): there, every line already sits in exactly one group.
 
+## An external promotion can apply to part of its lines
+
+In a max-benefit group with the variant search (the calculation has a `MaxBenefitSearchSummary`) an
+`ExternalLineRequestNotApplied` (about a line, `lineKey` is set) discards only that line's request; the external
+promotion may still apply to its other lines. Only `ExternalPromotionNotApplied`, which is about the promotion,
+means it did not take part in the group. Lines a Mindbox promotion took from the external one come as `LinesExcludedByMatrix` on the
+external promotion, with the Mindbox promotion as the excluder; read it in that direction. A line can also be split by
+items: `ExternalAppliedToPartOfLine` says the POS discount stayed on `quantity` of `lineQuantity` items, and the
+rest went to `displacedByPromotionIds`; it is not a failure of the external promotion. The group can also refuse a
+promotion by itself: `NotAppliedInMaxBenefit` on a Mindbox promotion that would raise a line price or that the
+group dropped together with the other promotions it tried to add after the best chain (`WorsensGroupBenefit`), and
+`ExternalPromotionNotApplied` with `GroupDiscountCap` on an external promotion left without a line after the
+group's discount cap was used up. Details: [RECORDS.md § External promotions in a max-benefit group](RECORDS.md#external-promotions-in-a-max-benefit-group).
+
 ## Cancelled and returned line items
 
 Cancelled line items do not take part in the calculation at all (`CancelledLinesExcluded` in the shared records),
