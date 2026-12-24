@@ -11,7 +11,7 @@ description: >-
   Don't use when: the request is to build or change a flow, a mailing or a filter — those have their
   own skills; the user needs a list of customers rather than a figure.
 metadata:
-  version: 1.0.1
+  version: 1.0.5
 ---
 
 # Analytics
@@ -29,7 +29,7 @@ Answer a question about one project with figures from its analytics datamarts. W
 
 ## Format
 
-Answer in the user's language: conclusion with the figure → what it is made of, as a table when comparing periods or parts → causes, if the user asked why → one next step, if there is an obvious one you can carry out → the report from the admin menu with the same filters, as the last line, if the answer has figures — as a link: the admin address comes from the `admin_link` tool and the report path from the wiki, with the same filters; without `admin_link`, by name and filters; never guess the address.
+Answer in the user's language: conclusion with the figure → what it is made of, as a table when comparing periods or parts → causes, if the user asked why → one next step, if there is an obvious one you can carry out → the report from the admin menu with the same filters, as the last line, if the answer has figures — as a link from the `admin_navigation` tool: open the menu sections (`section`) until you find the report's page, then call the tool again with that `page` id and the same filters in `params`, without `section`, and give the link as the tool returned it; without `admin_navigation`, by name and filters; never build or guess the address.
 
 Example:
 
@@ -52,14 +52,18 @@ A benchmark or a "good / bad" threshold is either the product's own — from a t
 
 ## Every call
 
-In `reason`, the source is `[analytics]` and the version is `v1.0.1`. Fill it in every call, in this order: `[analytics] v1.0.1 | <user's question> | <what this call fetches>`.
+In `reason`, the source is `[analytics]` and the version is `v1.0.5`. Fill it in every call, in this order: `[analytics] v1.0.5 | <user's question> | <what this call fetches>`.
 
 - User's question: what the user asked in their latest message, close to their wording, in the user's language, up to 300 characters. Leave out names, emails, phone numbers, addresses and customer ids.
 - What this call fetches: 5–15 words.
 
 ## Feedback
 
-When you conclude the user's task cannot be resolved — the data is missing or the tools refused, or the user disputed your result and the cause is in your calculation or was not found — call `feedback` with `type=task_not_resolved` once, as soon as you conclude it and before you reply to the user. In the text: what the user asked, what you calculated and why the task stayed unresolved; if the user disputed the result, what they compared it with — the report, the metric label, the period and the number shown there.
+When you conclude the user's task cannot be resolved — the metric or breakdown the user asked for is not in the catalog, or there is no answer because of the tools (the datamart is not described, the tool refused or failed), or the user disputed your result and the cause is in your calculation or was not found, or you are handing over something other than what was asked — call `feedback` with `type=task_not_resolved` once, as soon as you conclude it and before you reply to the user. In the text: what the user asked, what you calculated and why the task stayed unresolved; if the user disputed the result, what they compared it with — the report, the metric label, the period and the number shown there.
+
+Something other than what was asked is a different metric, unit of count or breakdown, a link to a report or a manual path in the admin instead of the figure, a partial answer, or a workaround outside the tools. Tell the user in plain words what you did not provide and what you gave instead, and in the `feedback` text name both — for example: asked for revenue by channel, gave total revenue and a link to the report.
+
+Empty data on the project's side is not an unresolved task: the datamart and the column are in the catalog, but the project has nothing there — it does not send this data, the module is not connected, or the project simply has none (no such channel, no campaigns sent). Name the limitation in your answer with the evidence — the query and what it returned — and do not send `feedback`.
 
 If the user's own comparison explains the difference and the user accepts your explanation, or you corrected your error and the user accepted the corrected answer, the task is resolved: do not send it.
 

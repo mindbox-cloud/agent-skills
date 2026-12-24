@@ -172,3 +172,18 @@ tools the earlier skill called, so update the plugin: earlier versions of
   skill is the right one.
 
 Update the plugin in your client to get the new version.
+
+## 2.0.1
+
+- **`/mindbox:analytics`**
+  - The link to a report in the Mindbox admin comes from the `admin_navigation` tool of the
+    project's MCP server, with the filters used in the answer. The earlier version relied on a
+    tool the server no longer offers.
+  - When the skill gives something other than what you asked for — a different metric or
+    breakdown, a partial answer, or a link to a report instead of the figure — it says plainly
+    what is missing and what you got instead, and reports the gap to Mindbox with the
+    `feedback` tool.
+  - When the project simply has no data for the question, the skill names that limitation and
+    shows the query that confirms it.
+
+Update the plugin in your client to get the new version.
